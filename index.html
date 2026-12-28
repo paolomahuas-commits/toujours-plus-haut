@@ -32,6 +32,10 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}
 .seg button{text-align:center;font-size:19px;padding:7px 8px}
 .seg button[aria-pressed=true]{background:var(--ink);color:#16232d}
+/* réglages : nom à gauche, choix à droite, pour tout voir sans faire défiler */
+#p-set{width:min(580px,100%);gap:11px}#p-set>div,#p-set>label{display:grid;grid-template-columns:186px 1fr;gap:4px 14px;align-items:center}#p-set .lab{margin:0}#qual{grid-template-columns:repeat(4,1fr)}#p-set .seg button{min-height:40px;padding:5px 8px}#plm{grid-column:2;font-size:15px;max-width:none;margin:0;min-height:2.6em}#plm.alerte{color:#ffb38f;font-weight:600}
+@media(max-height:760px){#p-set{gap:7px;padding-top:14px;padding-bottom:12px}#p-set h2{font-size:32px}#p-set .seg button,#p-set>button{min-height:36px;font-size:18px}}
+@media(max-width:560px){#p-set>div,#p-set>label{grid-template-columns:1fr}#plm{grid-column:1}}
 .cols{display:flex;gap:9px;flex-wrap:wrap}
 .cols button{width:44px;min-height:44px;padding:0;border-radius:50%;border:3px solid transparent}
 .cols button[aria-pressed=true]{border-color:#fff}
@@ -131,6 +135,7 @@ table{border-collapse:collapse;width:100%;font-size:16px}td,th{padding:6px 8px 6
     <div><span class="lab">Axe vertical de la caméra</span><div class="seg" id="inv"><button data-v="0">Normal</button><button data-v="1">Inversé</button></div></div>
     <div><span class="lab">La caméra suit le personnage</span><div class="seg" id="autoc"><button data-v="1">Oui</button><button data-v="0">Non</button></div></div>
     <div><span class="lab">Vibrations</span><div class="seg" id="vib"><button data-v="1">Oui</button><button data-v="0">Non</button></div></div>
+    <div><span class="lab">Plein écran</span><div class="seg" id="plein"><button data-v="1">Oui</button><button data-v="0">Non</button></div><p id="plm" role="status"></p></div>
     <button data-back>Retour</button>
   </section>
 
@@ -855,18 +860,18 @@ function mkAvatar(color){
   const l=limb(1),r=limb(-1);scene.add(g);
   return{g,hips,tor,head,l,r,accent:A,ph:0,P:{},step:0,setColor(c){A.color.set(c)}}}
 /* anim : 0 repos/marche, 1 saut, 2 chute, 3 suspendu, 4 hisse, 5 salue, 6 danse */
-function animate(a,k,sp,dt,t){const P={lh:0,rh:0,lk:.06,rk:.06,ls:.08,rs:.08,lz:.13,rz:-.13,le:-.22,re:-.22,tx:0,ty:0,hx:0,hy:0,by:0},s=Math.sin,m=Math.min(1,sp/SPR);
+function animate(a,k,sp,dt,t){const P={lh:0,rh:0,lk:.06,rk:.06,ls:.08,rs:.08,lz:.13,rz:-.13,le:-.22,re:-.22,ry:0,tx:0,ty:0,hx:0,hy:0,by:0},s=Math.sin,m=Math.min(1,sp/SPR);
   if(k===0&&sp>.3){a.ph+=dt*(5.2+sp*1.25);const A=.35+.62*m,p=a.ph;P.lh=-s(p)*A;P.rh=s(p)*A;P.lk=.12+Math.max(0,Math.cos(p))*1.45*A;P.rk=.12+Math.max(0,-Math.cos(p))*1.45*A;P.ls=s(p)*A*.85;P.rs=-s(p)*A*.85;P.le=P.re=-.4-.9*m;P.tx=.05+.17*m;P.by=Math.abs(Math.cos(p))*.05*(.5+m)-.03;P.ty=s(p)*.1;const st=Math.floor(p/Math.PI);if(st!==a.step){a.step=st;a.foot=true}}
   else if(k===0){P.by=s(t*1.9)*.008-.004;P.lz=.15+s(t*1.9)*.015;P.rz=-P.lz;P.hy=s(t*.45)*.22}
   else if(k===1){P.lh=-.95;P.lk=1.25;P.rh=.25;P.rk=.5;P.ls=-2.3;P.rs=-1.7;P.lz=.35;P.rz=-.35;P.tx=.05}
   else if(k===2){P.lh=-.45+s(t*9)*.18;P.rh=-.15-s(t*9)*.18;P.lk=.7;P.rk=.5;P.lz=1.75+s(t*13)*.25;P.rz=-1.75-s(t*13+1)*.25;P.le=P.re=-.35;P.tx=.18;P.hx=.2}
   else if(k===3){P.ls=P.rs=-3.02;P.lz=.06;P.rz=-.06;P.le=P.re=-.08;P.lh=-.22+s(t*2)*.07;P.rh=.04-s(t*2)*.07;P.lk=.5;P.rk=.3;P.hx=-.35}
   else if(k===4){P.ls=P.rs=-1.1;P.le=P.re=-.7;P.lh=-1.5;P.lk=1.7;P.rh=.1;P.rk=.4;P.tx=.5}
-  else if(k===5){P.rs=-2.75;P.rz=-.35+s(t*11)*.38;P.re=-.35;P.hy=-.1;P.tx=-.04}
+  else if(k===5){/* coude plié sur le côté, avant-bras levé, la main balance */P.rs=-1.57;P.ry=-.30;P.rz=-1.57;P.re=-1.86+s(t*9)*.42;P.hy=-.1}
   else if(k===6){const b=t*7.2;P.by=-.06+Math.abs(s(b))*.09;P.ty=s(b*.5)*.5;P.ls=-1.7+s(b)*1.1;P.rs=-1.7-s(b)*1.1;P.lz=.6;P.rz=-.6;P.le=P.re=-1.1;P.lh=-Math.max(0,s(b*.5))*.9;P.rh=-Math.max(0,-s(b*.5))*.9;P.lk=Math.max(0,s(b*.5))*1.3+.1;P.rk=Math.max(0,-s(b*.5))*1.3+.1;P.hy=s(b*.5)*.3}
   else if(k===7){P.ls=P.rs=-2.95;P.lz=.16;P.rz=-.16;P.le=P.re=-.12;P.lh=.12+s(t*7)*.08;P.rh=.02-s(t*7)*.08;P.lk=.25;P.rk=.4;P.hx=-.3;P.tx=.1}
   const f=1-Math.exp(-(k===0&&sp>.3?26:15)*dt);for(const n in P)a.P[n]=lerp(a.P[n]??P[n],P[n],f);const q=a.P;
-  a.l.hp.rotation.x=q.lh;a.r.hp.rotation.x=q.rh;a.l.kn.rotation.x=q.lk;a.r.kn.rotation.x=q.rk;a.l.sh.rotation.set(q.ls,0,q.lz);a.r.sh.rotation.set(q.rs,0,q.rz);a.l.el.rotation.x=q.le;a.r.el.rotation.x=q.re;a.tor.rotation.set(q.tx,q.ty,0);a.head.rotation.set(q.hx-q.tx*.6,q.hy-q.ty,0);a.hips.position.y=.88+q.by}
+  a.l.hp.rotation.x=q.lh;a.r.hp.rotation.x=q.rh;a.l.kn.rotation.x=q.lk;a.r.kn.rotation.x=q.rk;a.l.sh.rotation.set(q.ls,0,q.lz);a.r.sh.rotation.set(q.rs,q.ry,q.rz);a.l.el.rotation.x=q.le;a.r.el.rotation.x=q.re;a.tor.rotation.set(q.tx,q.ty,0);a.head.rotation.set(q.hx-q.tx*.6,q.hy-q.ty,0);a.hips.position.y=.88+q.by}
 function textSprite(){const c=document.createElement('canvas');c.width=512;c.height=128;const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const s=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));s.renderOrder=20;let last;s.userData.set=(txt,bub)=>{if(txt===last)return;last=txt;const g=c.getContext('2d');g.clearRect(0,0,512,128);if(txt){g.font='600 '+(bub?58:52)+'px "Barlow Condensed","Arial Narrow",sans-serif';g.textAlign='center';g.textBaseline='middle';const w=Math.min(500,g.measureText(txt).width+44);if(bub){g.fillStyle='#f6f4ee';g.beginPath();g.roundRect(256-w/2,18,w,92,18);g.fill();g.fillStyle='#16232d'}else{g.fillStyle='#fff';g.shadowColor='rgba(10,20,30,.9)';g.shadowBlur=9}g.fillText(txt,256,66,480);g.shadowBlur=0}t.needsUpdate=true};s.scale.set(2.4,.6,1);s.visible=false;scene.add(s);return s}
 const meAv=mkAvatar(SUITS[opt.col]),frAv=mkAvatar(SUITS[1]);frAv.g.visible=false;
 const frName=textSprite(),frBub=textSprite(),meBub=textSprite();
@@ -981,7 +986,7 @@ const RESERVE=/^(Meta|Alt|F\d|ContextMenu|PrintScreen|Escape|$)/;
 addEventListener('keydown',e=>{if(e.key?.length===1&&!e.shiftKey&&!e.altKey&&!e.ctrlKey&&e.code)cmd.nom[e.code]=e.key;
   if(cap){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;avale=e.code;if(e.code==='Escape')annuler();else if(cap.dev==='kb'){if(RESERVE.test(e.code)){ctlMsg='Cette touche est réservée à Windows ou au navigateur. Choisissez-en une autre.';fillCtl()}else affecter(e.code)}return}
   ed=null;aide('');
-  if(state==='fin'){if(!e.repeat&&(['Space','Enter','Escape'].includes(e.code)||KA[e.code]?.includes('jump'))){e.preventDefault();Fin.passe()}return}if(e.code==='Escape'){if(state==='play'&&!document.pointerLockElement)pause();else if(state!=='play'&&panel!=='main'&&panel!=='pause'&&panel!=='win')back();return}if(typing()){if(e.code==='Enter'){if(panel==='join')$('b-dojoin').click();else document.activeElement.blur()}return}
+  if(state==='fin'){if(!e.repeat&&(['Space','Enter','Escape'].includes(e.code)||KA[e.code]?.includes('jump'))){e.preventDefault();Fin.passe()}return}if(e.code==='Escape'){if(e.repeat)return;if(state==='play')pause();else if(state!=='play'&&panel!=='main'&&panel!=='pause'&&panel!=='win')back();return}if(typing()){if(e.code==='Enter'){if(panel==='join')$('b-dojoin').click();else document.activeElement.blur()}return}
   if(state!=='play'){if(e.code==='ArrowDown'||e.code==='ArrowUp'){nav(e.code==='ArrowDown'?1:-1);e.preventDefault()}else if(state==='pause'&&panel==='pause'&&!e.repeat&&KA[e.code]?.includes('pause')&&!['Space','Enter'].includes(e.code))resume();return}
   setDev('kb');if(KA[e.code]||['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();if(!e.repeat)presse(e.code)},true);
 addEventListener('keyup',e=>{keys.delete(e.code);if(avale===e.code||(state==='play'&&KA[e.code]))e.preventDefault();avale=''});addEventListener('blur',()=>keys.clear());
@@ -1213,7 +1218,7 @@ function spawnA(c){Object.assign(me,{x:c.x,y:c.y+.05,z:c.z,vx:0,vy:0,vz:0,yaw:c.
 function startGame(diff,sv){const D=DIFF[diff];Fin.stop();lent=D.lent;tenue=D.tenue;G.vu.clear();G.di.clear();G.pris=new Set(sv?.pris||[]);G.som=false;for(const s of secrets)s.q=null;Object.assign(G,{diff,time:sv?.time||0,max:sv?.max||0,jumps:sv?.jumps||0,falls:sv?.falls||0,cp:sv?.cp||0,zone:-1,won:false,run:true});if(!sv)worldT=0;acc=0;gpid=-1;forkP=-1;for(const m of movers)m.trig=-1;cps.forEach((c,i)=>c.lamp?.material.color.set(i<=G.cp?0xff7a3c:0xffffff));if(!cps[G.cp])G.cp=0;spawn(G.cp);updMovers(worldT,0);buildRail();go('play');lock();Snd.start();hintStart()}
 function go(s){state=s;cap=ed=null;runTog=false;aide('');$('hud').classList.toggle('on',s==='play');if(s==='play'){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));document.activeElement?.blur()}keys.clear();In.jump=In.drop=false;In.ges=-1;mdx=mdy=0;if(document.pointerLockElement&&s!=='play')document.exitPointerLock();$('ui').style.pointerEvents='none'}
 const stackP=[];
-function show(n,push=true){if(push&&panel!==n)stackP.push(panel);panel=n;document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));if(n==='main')refreshMain();if(n==='ctl')fillCtl();if(n==='pad')fillPad();ed=null;aide('');if(dev!=='kb')setTimeout(premier,0)}
+function show(n,push=true){if(push&&panel!==n)stackP.push(panel);panel=n;document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));if(n==='main')refreshMain();if(n==='ctl')fillCtl();if(n==='set')Plein.montre();if(n==='pad')fillPad();ed=null;aide('');if(dev!=='kb')setTimeout(premier,0)}
 function back(){if(panel==='host'||panel==='join')Net.close();const p=stackP.pop()||(state==='pause'?'pause':'main');show(p,false)}
 function pause(){if(state!=='play')return;go('pause');stackP.length=0;$('pzt').textContent=Net.on?'Menu':'Pause';$('pzs').textContent=(Net.on?"La partie continue pendant ce temps : l'autre joueur peut encore bouger. ":'')+'Altitude '+Math.floor(me.y)+' m, temps '+fmt(G.time)+(Net.role==='host'&&!Net.on?'. Code de la partie : '+Net.code:'');$('b-cp').textContent=DIFF[G.diff].sauve&&G.cp?'Revenir au point de sauvegarde':'Revenir au départ';show('pause',false)}
 function resume(){go('play');lock()}
@@ -1301,6 +1306,29 @@ $('b-join').onclick=()=>{show('join');$('jmsg').textContent='La difficulté est 
 $('code').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'')};
 $('b-dojoin').onclick=()=>{const c=$('code').value.trim();if(c.length!==5){$('jmsg').textContent='Le code comporte 5 caractères.';return}Net.join(c,m=>$('jmsg').textContent=m)};
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=back);
+/* ============ PLEIN ECRAN : choix du joueur, gardé pour la prochaine fois ============ */
+/* attente : le navigateur n'accepte le plein écran qu'après un vrai clic ou une vraie touche.
+   verrou : Échap est laissée au jeu (pause), il faut la garder appuyée pour quitter le plein écran.
+   bloque : la fenêtre refuse, ou ne répond jamais (aperçu intégré à une application). */
+const Plein={attente:!!opt.plein,verrou:false,bloque:false,essai:0,tl:-1e9,
+  el:()=>!!document.fullscreenElement,peut:()=>!!document.documentElement.requestFullscreen&&document.fullscreenEnabled!==false,
+  f11(){return!this.el()&&matchMedia('(display-mode: fullscreen)').matches},
+  montre(){const on=this.el(),f=this.f11(),non=!on&&!f&&(this.bloque||!this.peut()),v=on||f||this.attente||!!this.essai;for(const b of $('plein').children)b.setAttribute('aria-pressed',(b.dataset.v==='1')===v);
+    $('plm').classList.toggle('alerte',non||this.attente);
+    $('plm').textContent=f?'Le navigateur est déjà en plein écran. La touche F11 permet d\'en sortir.':non?'Cette fenêtre bloque le plein écran. Ouvrez le fichier du jeu dans Chrome ou Edge : le réglage y fonctionne.':on?(this.verrou?'Échap ouvre le menu Pause. Gardez-la appuyée pour quitter le plein écran.':'La touche Échap quitte le plein écran.'):this.essai?'Passage en plein écran…':this.attente?(dev==='kb'?'Cliquez, ou appuyez sur une touche du clavier, pour passer en plein écran.':'La manette ne suffit pas : cliquez une fois, ou appuyez sur une touche du clavier.'):'Avec « Oui », le jeu remplit tout l\'écran, sans les barres du navigateur.'},
+  garde(v){opt.plein=v;saveOpt()},
+  choisit(v){this.bloque=false;this.garde(v?1:0);if(v){if(!this.el())this.entre()}else{this.attente=false;this.fini();if(this.el())document.exitFullscreen().catch(()=>{})}this.montre()},
+  fini(){clearTimeout(this.essai);this.essai=0},
+  echec(){this.fini();if(this.el())return;this.bloque=true;this.attente=false;this.garde(0);this.montre()},
+  entre(){if(!this.peut()){this.echec();return}if(navigator.userActivation&&!navigator.userActivation.isActive){this.attente=true;return}this.attente=false;this.fini();this.essai=setTimeout(()=>this.echec(),1800);
+    try{document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>this.echec())}catch{this.echec()}},
+  change(){this.fini();if(this.el()){this.attente=this.bloque=false;if(!opt.plein)this.garde(1);navigator.keyboard?.lock?.(['Escape']).then(()=>{this.verrou=this.el();this.montre()}).catch(()=>{});if(state==='play'&&!document.pointerLockElement)lock()}
+    else{/* Échap pendant le jeu, sans verrou, sert à faire pause : le plein écran revient en reprenant */const p=!!opt.plein&&!this.verrou&&(state==='play'||performance.now()-this.tl<700);if(p)this.attente=true;else if(opt.plein)this.garde(0);this.verrou=false;try{navigator.keyboard?.unlock?.()}catch{}}this.montre()},
+  geste(e){if(this.attente&&e.isTrusted&&e.code!=='Escape')this.entre()}};
+$('plein').onclick=e=>{const b=e.target.closest('button');if(b)Plein.choisit(b.dataset.v==='1')};
+document.addEventListener('fullscreenchange',()=>Plein.change());
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)Plein.tl=performance.now()});
+for(const t of['click','keydown'])addEventListener(t,e=>Plein.geste(e));
 $('b-set').onclick=$('b-set2').onclick=()=>show('set');$('b-ctl').onclick=$('b-ctl2').onclick=ouvreCtl;
 $('b-cont').onclick=resume;$('b-cp').onclick=()=>{respawn(DIFF[G.diff].sauve?G.cp:0);resume()};$('b-quit').onclick=()=>{save();record(false);menu()};$('b-menu').onclick=menu;$('b-again').onclick=()=>startGame(G.diff);$('b-stay').onclick=()=>{Fin.stop();const v=FL(0,0,1.6);spawnA({x:v.x,y:v.y,z:v.z,yaw:FY});resume()};
 document.addEventListener('click',e=>{if(e.target.closest('button'))Snd.play('ui')});
@@ -1312,7 +1340,7 @@ applyQ();spawn(0);updMovers(0,0);await progress(.97,'Préparation des images…'
 render(.016,performance.now());{const l=[];scene.traverse(o=>{l.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false});renderer.render(scene,camera);for(const[o,v,f]of l){o.visible=v;o.frustumCulled=f}}
 render(.016,performance.now());await progress(1);
 state='menu';show('main',false);$('load').remove();requestAnimationFrame(frame);
-if(location.hash==='#dev')window.TPH={T,scene,camera,renderer,me,G,In,cam,wps,pieces,movers,statics,zones,cps,TOP,FINAL,mkPlayer,stepPlayer,updMovers,pose,sd,query,minSd,Net,opt,spawn,startGame,frameStep,tick,go,setT:t=>{worldT=t},getT:()=>worldT,setState:s=>{state=s},getState:()=>state,LIB,store,routes,secrets,Fin,Pf,DIFF,lancer,win,vus,fus,cmd,ACTS,PB,KB:()=>KB,noms,lab,aideMvt,pan:()=>panel,dev:()=>dev,cap:()=>cap,sansChemin,anims,joints,zoneGrp,decoGrp,setCam:(y,p)=>{cam.yaw=y;cam.pitch=p},ANG:angd};
+if(location.hash==='#dev')window.TPH={Plein,T,scene,camera,renderer,me,G,In,cam,wps,pieces,movers,statics,zones,cps,TOP,FINAL,mkPlayer,stepPlayer,updMovers,pose,sd,query,minSd,Net,opt,spawn,startGame,frameStep,tick,go,setT:t=>{worldT=t},getT:()=>worldT,setState:s=>{state=s},getState:()=>state,LIB,store,routes,secrets,Fin,Pf,DIFF,lancer,win,vus,fus,cmd,ACTS,PB,KB:()=>KB,noms,lab,aideMvt,pan:()=>panel,dev:()=>dev,cap:()=>cap,sansChemin,anims,joints,zoneGrp,decoGrp,setCam:(y,p)=>{cam.yaw=y;cam.pitch=p},ANG:angd};
 </script>
 </body>
 </html>
